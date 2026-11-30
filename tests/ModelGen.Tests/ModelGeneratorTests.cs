@@ -110,6 +110,20 @@ public class ModelGeneratorTests
         Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
     }
 
+    [Fact]
+    public void Generates_collection_for_array_schema()
+    {
+        var swaggerJson = ReadFixture("chart-schema.json");
+
+        var expected =
+            "public class ChartSchema : System.Collections.Generic.List<ChartSchema.ItemModel>\n"
+            + "{\n"
+            + "    public record ItemModel(DateTimeOffset? X, double? Y1, double? Y2);\n"
+            + "}";
+
+        Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
+    }
+
     private static string ReadFixture(string name)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);

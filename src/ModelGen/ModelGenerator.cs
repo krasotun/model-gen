@@ -12,13 +12,38 @@ public static class ModelGenerator
 
         var sb = new StringBuilder();
 
-        sb.Append("public record ");
-
         var definitions = root.GetProperty("definitions");
 
         foreach (JsonProperty definition in definitions.EnumerateObject())
         {
             var name = definition.Name;
+
+            if (definition.Value.TryGetProperty("items", out var itemsElement))
+            {
+                var itemProperties = itemsElement.GetProperty("properties");
+                List<string> itemParameters = [];
+
+                foreach (JsonProperty itemProperty in itemProperties.EnumerateObject())
+                {
+                    var itemPropertyName = FieldNameMapper.Transform(itemProperty.Name);
+                    var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
+
+                    itemParameters.Add($"{itemPropertyType}? {itemPropertyName}");
+                }
+
+                var itemParameterList = string.Join(", ", itemParameters);
+                sb.Append("public class ")
+                    .Append(name)
+                    .Append(" : System.Collections.Generic.List<")
+                    .Append(name)
+                    .Append(".ItemModel>\n");
+                sb.Append(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    $"{{\n    public record ItemModel({itemParameterList});\n}}"
+                );
+                continue;
+            }
+
             var properties = definition.Value.GetProperty("properties");
 
             var requiredNames = new HashSet<string>();
@@ -30,7 +55,7 @@ public static class ModelGenerator
                     requiredNames.Add(el.GetString() ?? "");
                 }
             }
-
+            sb.Append("public record ");
             sb.Append(name).Append('(');
 
             List<string> props = [];

@@ -1,0 +1,15 @@
+{
+  "definitions": {
+    "ChartSchema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "x": { "type": "string", "format": "date-time" },
+          "y1": { "type": "number", "format": "float" },
+          "y2": { "type": "number", "format": "float" }
+        }
+      }
+    }
+  }
+}
