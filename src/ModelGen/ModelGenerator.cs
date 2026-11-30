@@ -34,10 +34,33 @@ public static class ModelGenerator
             sb.Append(name).Append('(');
 
             List<string> props = [];
+            List<string> nestedDeclarations = [];
 
             foreach (JsonProperty property in properties.EnumerateObject())
             {
                 var propertyName = property.Name;
+                var csharpName = FieldNameMapper.Transform(propertyName);
+                string? qualifiedTypeName = null;
+
+                if (property.Value.TryGetProperty("properties", out var internalPropertiesData))
+                {
+                    List<string> childParams = [];
+                    var nestedTypeName = $"{csharpName}Model";
+                    qualifiedTypeName = $"{name}.{nestedTypeName}";
+
+                    foreach (var child in internalPropertiesData.EnumerateObject())
+                    {
+                        var childType = FieldTypeMapper.Transform(child.Value);
+                        var childName = FieldNameMapper.Transform(child.Name);
+
+                        childParams.Add($"{childType}? {childName}");
+                    }
+
+                    var nestedDeclaration =
+                        $"public record {nestedTypeName}({string.Join(", ", childParams)});";
+
+                    nestedDeclarations.Add(nestedDeclaration);
+                }
 
                 var jsonNameAttribute = "";
 
@@ -47,12 +70,22 @@ public static class ModelGenerator
                         $"[property: System.Text.Json.Serialization.JsonPropertyName(\"{propertyName}\")] ";
                 }
 
-                props.Add(
-                    $"{jsonNameAttribute}{FieldTypeMapper.Transform(property.Value)}{(requiredNames.Contains(propertyName) ? "" : "?")} {FieldNameMapper.Transform(propertyName)}"
-                );
+                var csharpType = qualifiedTypeName ?? FieldTypeMapper.Transform(property.Value);
+                var nullableSuffix = requiredNames.Contains(propertyName) ? "" : "?";
+
+                props.Add($"{jsonNameAttribute}{csharpType}{nullableSuffix} {csharpName}");
             }
 
-            sb.Append(string.Join(", ", props)).Append(");");
+            sb.Append(string.Join(", ", props))
+                .Append(')')
+                .Append(nestedDeclarations.Count == 0 ? ';' : "\n{\n");
+
+            foreach (var nestedDeclaration in nestedDeclarations)
+            {
+                sb.Append("    ").Append(nestedDeclaration).Append('\n');
+            }
+
+            sb.Append(nestedDeclarations.Count > 0 ? "}" : "");
         }
 
         return sb.ToString();

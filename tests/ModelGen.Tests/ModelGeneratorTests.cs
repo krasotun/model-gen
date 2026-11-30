@@ -86,6 +86,30 @@ public class ModelGeneratorTests
         Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
     }
 
+    [Fact]
+    public void Generates_nested_record_for_inline_object()
+    {
+        var swaggerJson = ReadFixture("chat-info.json");
+
+        var expected =
+            "public record Chat(Chat.InfoModel Info)\n"
+            + "{\n"
+            + "    public record InfoModel(string? Text);\n"
+            + "}";
+
+        Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
+    }
+
+    [Fact]
+    public void Generates_record_for_object()
+    {
+        var swaggerJson = ReadFixture("leaderboard-new-leader-request.json");
+
+        var expected = "public record LeaderboardNewLeaderRequest(object Data);";
+
+        Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
+    }
+
     private static string ReadFixture(string name)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);

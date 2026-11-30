@@ -1,0 +1,16 @@
+{
+  "definitions": {
+    "Chat": {
+      "type": "object",
+      "required": ["info"],
+      "properties": {
+        "info": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

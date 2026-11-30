@@ -35,6 +35,7 @@ public static class FieldTypeMapper
             "number" when swaggerFormat == "integer" => "int",
             "number" => "double",
             "integer" => "int",
+            "object" => "object",
 
             _ => throw new NotSupportedException($"Unsupported type '{swaggerType}'"),
         };

@@ -1,0 +1,10 @@
+{
+  "definitions": {
+    "LeaderboardNewLeaderRequest": {
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "object" }
+      }
+    }
+  }
+}

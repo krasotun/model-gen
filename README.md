@@ -35,14 +35,13 @@ public record UserResponse(int Id, [property: System.Text.Json.Serialization.Jso
   | Swagger                          | C#               |
   | -------------------------------- | ---------------- |
   | `string`                         | `string`         |
+  | `object`                         | `object`         |
   | `string` + `format: date-time`   | `DateTimeOffset` |
   | `integer`                        | `int`            |
   | `number` + `"format": "integer"` | `int`            |
   | `number` без `format`            | `double`         |
   | `array` из `integer`             | `int[]`          |
   | `array` из `string`              | `string[]`       |
-
-  Открыто: `object`.
 
   Известная кривизна входа:
   - `id` в `SignUpResponse` и `CreateChatResponse` описаны как `number` без `format`, поэтому станут `double`.

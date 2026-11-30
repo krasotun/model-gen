@@ -7,7 +7,7 @@ public class FieldTypeMapperTests
     [Fact]
     public void Throws_NotSupportedException_when_type_is_unsupported()
     {
-        using var doc = JsonDocument.Parse("""{ "type": "object" }""");
+        using var doc = JsonDocument.Parse("""{ "type": "unsupported" }""");
 
         Assert.Throws<NotSupportedException>(() => FieldTypeMapper.Transform(doc.RootElement));
     }
