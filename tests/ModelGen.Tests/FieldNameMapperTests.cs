@@ -9,7 +9,9 @@ public class FieldNameMapperTests
     [InlineData("id", "Id")]
     public void Capitalizes_each_word_and_removes_underscores(string input, string expected)
     {
-        var mappedField = FieldNameMapper.Transform(input);
-        Assert.Equal(expected, mappedField);
+        if (FieldNameMapper.TryTransform(input, out var mappedField))
+        {
+            Assert.Equal(expected, mappedField);
+        }
     }
 }

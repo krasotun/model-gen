@@ -1,0 +1,15 @@
+{
+  "definitions": {
+    "SignInRequest": {
+      "required": ["login", "password"],
+      "properties": {
+        "login": { "type": "string" },
+        "password": { "type": "string" }
+      }
+    },
+    "CreateChatRequest": {
+      "required": ["title"],
+      "properties": { "title": { "type": "string" } }
+    }
+  }
+}

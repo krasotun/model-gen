@@ -1,0 +1,15 @@
+{
+  "definitions": {
+    "BrokenModel": {
+      "properties": { "first__Name": { "type": "string" } }
+    },
+    "ServiceId": {
+      "required": ["service_id"],
+      "properties": { "service_id": { "type": "string" } }
+    },
+    "GoodModel": {
+      "required": ["name"],
+      "properties": { "name": { "type": "string" } }
+    }
+  }
+}

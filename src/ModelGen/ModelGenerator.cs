@@ -10,41 +10,34 @@ public static class ModelGenerator
         using var doc = JsonDocument.Parse(swaggerJson);
         JsonElement root = doc.RootElement;
 
-        var sb = new StringBuilder();
+        var declarations = new List<string>();
 
         var definitions = root.GetProperty("definitions");
 
         foreach (JsonProperty definition in definitions.EnumerateObject())
         {
+            var sb = new StringBuilder();
             var name = definition.Name;
 
             if (definition.Value.TryGetProperty("items", out var itemsElement))
             {
                 var itemProperties = itemsElement.GetProperty("properties");
-                List<string> itemParameters = [];
 
-                foreach (JsonProperty itemProperty in itemProperties.EnumerateObject())
+                if (HasUnsupportedField(name, itemProperties))
                 {
-                    var itemPropertyName = FieldNameMapper.Transform(itemProperty.Name);
-                    var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
-
-                    itemParameters.Add($"{itemPropertyType}? {itemPropertyName}");
+                    continue;
                 }
 
-                var itemParameterList = string.Join(", ", itemParameters);
-                sb.Append("public class ")
-                    .Append(name)
-                    .Append(" : System.Collections.Generic.List<")
-                    .Append(name)
-                    .Append(".ItemModel>\n");
-                sb.Append(
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\n    public record ItemModel({itemParameterList});\n}}"
-                );
+                declarations.Add(BuildItemDeclaration(name, itemProperties));
                 continue;
             }
 
             var properties = definition.Value.GetProperty("properties");
+
+            if (HasUnsupportedField(name, properties))
+            {
+                continue;
+            }
 
             var requiredNames = new HashSet<string>();
 
@@ -58,50 +51,9 @@ public static class ModelGenerator
             sb.Append("public record ");
             sb.Append(name).Append('(');
 
-            List<string> props = [];
-            List<string> nestedDeclarations = [];
+            var (parameters, nestedDeclarations) = BuildParameters(name, properties, requiredNames);
 
-            foreach (JsonProperty property in properties.EnumerateObject())
-            {
-                var propertyName = property.Name;
-                var csharpName = FieldNameMapper.Transform(propertyName);
-                string? qualifiedTypeName = null;
-
-                if (property.Value.TryGetProperty("properties", out var internalPropertiesData))
-                {
-                    List<string> childParams = [];
-                    var nestedTypeName = $"{csharpName}Model";
-                    qualifiedTypeName = $"{name}.{nestedTypeName}";
-
-                    foreach (var child in internalPropertiesData.EnumerateObject())
-                    {
-                        var childType = FieldTypeMapper.Transform(child.Value);
-                        var childName = FieldNameMapper.Transform(child.Name);
-
-                        childParams.Add($"{childType}? {childName}");
-                    }
-
-                    var nestedDeclaration =
-                        $"public record {nestedTypeName}({string.Join(", ", childParams)});";
-
-                    nestedDeclarations.Add(nestedDeclaration);
-                }
-
-                var jsonNameAttribute = "";
-
-                if (propertyName.Contains('_'))
-                {
-                    jsonNameAttribute =
-                        $"[property: System.Text.Json.Serialization.JsonPropertyName(\"{propertyName}\")] ";
-                }
-
-                var csharpType = qualifiedTypeName ?? FieldTypeMapper.Transform(property.Value);
-                var nullableSuffix = requiredNames.Contains(propertyName) ? "" : "?";
-
-                props.Add($"{jsonNameAttribute}{csharpType}{nullableSuffix} {csharpName}");
-            }
-
-            sb.Append(string.Join(", ", props))
+            sb.Append(string.Join(", ", parameters))
                 .Append(')')
                 .Append(nestedDeclarations.Count == 0 ? ';' : "\n{\n");
 
@@ -111,8 +63,107 @@ public static class ModelGenerator
             }
 
             sb.Append(nestedDeclarations.Count > 0 ? "}" : "");
+
+            declarations.Add(sb.ToString());
         }
 
+        return string.Join("\n\n", declarations);
+    }
+
+    private static bool HasUnsupportedField(string modelName, JsonElement properties)
+    {
+        foreach (JsonProperty property in properties.EnumerateObject())
+        {
+            if (!FieldNameMapper.TryTransform(property.Name, out var csharpName))
+            {
+                return true;
+            }
+
+            if (csharpName == modelName)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string BuildItemDeclaration(string modelName, JsonElement itemProperties)
+    {
+        var itemParameters = BuildItemParameters(itemProperties);
+        var itemParameterList = string.Join(", ", itemParameters);
+
+        var sb = new StringBuilder();
+        sb.Append("public class ")
+            .Append(modelName)
+            .Append(" : System.Collections.Generic.List<")
+            .Append(modelName)
+            .Append(".ItemModel>\n");
+        sb.Append(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{{\n    public record ItemModel({itemParameterList});\n}}"
+        );
+
         return sb.ToString();
+    }
+
+    private static List<string> BuildItemParameters(JsonElement itemProperties)
+    {
+        List<string> itemParameters = [];
+
+        foreach (JsonProperty itemProperty in itemProperties.EnumerateObject())
+        {
+            FieldNameMapper.TryTransform(itemProperty.Name, out var itemPropertyName);
+            var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
+
+            itemParameters.Add($"{itemPropertyType}? {itemPropertyName}");
+        }
+
+        return itemParameters;
+    }
+
+    private static (List<string> Parameters, List<string> NestedDeclarations) BuildParameters(
+        string modelName,
+        JsonElement properties,
+        HashSet<string> requiredNames
+    )
+    {
+        List<string> parameters = [];
+        List<string> nestedDeclarations = [];
+
+        foreach (JsonProperty property in properties.EnumerateObject())
+        {
+            var propertyName = property.Name;
+            FieldNameMapper.TryTransform(propertyName, out var csharpName);
+
+            string? qualifiedTypeName = null;
+
+            if (property.Value.TryGetProperty("properties", out var internalPropertiesData))
+            {
+                var childParams = BuildItemParameters(internalPropertiesData);
+                var nestedTypeName = $"{csharpName}Model";
+                qualifiedTypeName = $"{modelName}.{nestedTypeName}";
+
+                var nestedDeclaration =
+                    $"public record {nestedTypeName}({string.Join(", ", childParams)});";
+
+                nestedDeclarations.Add(nestedDeclaration);
+            }
+
+            var jsonNameAttribute = "";
+
+            if (propertyName.Contains('_'))
+            {
+                jsonNameAttribute =
+                    $"[property: System.Text.Json.Serialization.JsonPropertyName(\"{propertyName}\")] ";
+            }
+
+            var csharpType = qualifiedTypeName ?? FieldTypeMapper.Transform(property.Value);
+            var nullableSuffix = requiredNames.Contains(propertyName) ? "" : "?";
+
+            parameters.Add($"{jsonNameAttribute}{csharpType}{nullableSuffix} {csharpName}");
+        }
+
+        return (parameters, nestedDeclarations);
     }
 }

@@ -124,6 +124,30 @@ public class ModelGeneratorTests
         Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
     }
 
+    [Fact]
+    public void Generates_records_for_several_schemas()
+    {
+        var swaggerJson = ReadFixture("two-requests.json");
+
+        var expected = """
+            public record SignInRequest(string Login, string Password);
+
+            public record CreateChatRequest(string Title);
+            """;
+
+        Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
+    }
+
+    [Fact]
+    public void Skips_unsupported_models()
+    {
+        var swaggerJson = ReadFixture("unsupported-models.json");
+
+        var expected = "public record GoodModel(string Name);";
+
+        Assert.Equal(expected, ModelGenerator.Generate(swaggerJson));
+    }
+
     private static string ReadFixture(string name)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
