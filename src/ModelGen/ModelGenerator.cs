@@ -70,23 +70,13 @@ public static class ModelGenerator
         return string.Join("\n\n", declarations);
     }
 
-    private static bool HasUnsupportedField(string modelName, JsonElement properties)
-    {
-        foreach (JsonProperty property in properties.EnumerateObject())
-        {
-            if (!FieldNameMapper.TryTransform(property.Name, out var csharpName))
-            {
-                return true;
-            }
-
-            if (csharpName == modelName)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool HasUnsupportedField(string modelName, JsonElement properties) =>
+        properties
+            .EnumerateObject()
+            .Any(property =>
+                !FieldNameMapper.TryTransform(property.Name, out var csharpName)
+                || csharpName == modelName
+            );
 
     private static string BuildItemDeclaration(string modelName, JsonElement itemProperties)
     {
@@ -109,17 +99,18 @@ public static class ModelGenerator
 
     private static List<string> BuildItemParameters(JsonElement itemProperties)
     {
-        List<string> itemParameters = [];
+        return
+        [
+            .. itemProperties
+                .EnumerateObject()
+                .Select(itemProperty =>
+                {
+                    FieldNameMapper.TryTransform(itemProperty.Name, out var itemPropertyName);
+                    var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
 
-        foreach (JsonProperty itemProperty in itemProperties.EnumerateObject())
-        {
-            FieldNameMapper.TryTransform(itemProperty.Name, out var itemPropertyName);
-            var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
-
-            itemParameters.Add($"{itemPropertyType}? {itemPropertyName}");
-        }
-
-        return itemParameters;
+                    return $"{itemPropertyType}? {itemPropertyName}";
+                }),
+        ];
     }
 
     private static (List<string> Parameters, List<string> NestedDeclarations) BuildParameters(
