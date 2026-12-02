@@ -12,9 +12,11 @@ public static class ModelGenerator
 
         var declarations = new List<string>();
 
-        var definitions = root.GetProperty("definitions");
+        var definitions = root.GetProperty("definitions")
+            .EnumerateObject()
+            .Where(IsSupportedDefinition);
 
-        foreach (JsonProperty definition in definitions.EnumerateObject())
+        foreach (JsonProperty definition in definitions)
         {
             var sb = new StringBuilder();
             var name = definition.Name;
@@ -23,21 +25,11 @@ public static class ModelGenerator
             {
                 var itemProperties = itemsElement.GetProperty("properties");
 
-                if (HasUnsupportedField(name, itemProperties))
-                {
-                    continue;
-                }
-
                 declarations.Add(BuildItemDeclaration(name, itemProperties));
                 continue;
             }
 
             var properties = definition.Value.GetProperty("properties");
-
-            if (HasUnsupportedField(name, properties))
-            {
-                continue;
-            }
 
             var requiredNames = new HashSet<string>();
 
@@ -70,8 +62,18 @@ public static class ModelGenerator
         return string.Join("\n\n", declarations);
     }
 
-    private static bool HasUnsupportedField(string modelName, JsonElement properties) =>
-        properties
+    private static bool IsSupportedDefinition(JsonProperty definition)
+    {
+        if (definition.Value.TryGetProperty("items", out var itemSchema))
+        {
+            return !HasUnsupportedField(definition.Name, itemSchema.GetProperty("properties"));
+        }
+
+        return !HasUnsupportedField(definition.Name, definition.Value.GetProperty("properties"));
+    }
+
+    private static bool HasUnsupportedField(string modelName, JsonElement fields) =>
+        fields
             .EnumerateObject()
             .Any(property =>
                 !FieldNameMapper.TryTransform(property.Name, out var csharpName)
