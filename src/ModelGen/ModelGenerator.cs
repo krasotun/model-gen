@@ -10,11 +10,14 @@ public static class ModelGenerator
         using var doc = JsonDocument.Parse(swaggerJson);
         JsonElement root = doc.RootElement;
 
+        if (!root.TryGetProperty("definitions", out var definitionsElement))
+        {
+            throw new InvalidDataException("Swagger file is missing 'definitions'.");
+        }
+
         var declarations = new List<string>();
 
-        var definitions = root.GetProperty("definitions")
-            .EnumerateObject()
-            .Where(IsSupportedDefinition);
+        var definitions = definitionsElement.EnumerateObject().Where(IsSupportedDefinition);
 
         foreach (JsonProperty definition in definitions)
         {
@@ -64,12 +67,17 @@ public static class ModelGenerator
 
     private static bool IsSupportedDefinition(JsonProperty definition)
     {
-        if (definition.Value.TryGetProperty("items", out var itemSchema))
+        var schema = definition.Value.TryGetProperty("items", out var itemSchema)
+            ? itemSchema
+            : definition.Value;
+
+        if (!HasUnsupportedField(definition.Name, schema.GetProperty("properties")))
         {
-            return !HasUnsupportedField(definition.Name, itemSchema.GetProperty("properties"));
+            return true;
         }
 
-        return !HasUnsupportedField(definition.Name, definition.Value.GetProperty("properties"));
+        Console.Error.WriteLine($"Warning: skipped model '{definition.Name}'");
+        return false;
     }
 
     private static bool HasUnsupportedField(string modelName, JsonElement fields) =>
