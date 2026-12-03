@@ -6,7 +6,9 @@ if (args.Length != 1)
     return 1;
 }
 var swaggerJson = File.ReadAllText(args[0]);
+
 string modelsCode;
+
 try
 {
     modelsCode = ModelGenerator.Generate(swaggerJson);

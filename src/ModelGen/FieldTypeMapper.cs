@@ -11,7 +11,10 @@ public static class FieldTypeMapper
             var refElementValue = refElement.GetString();
 
             if (refElementValue != null)
-                return refElementValue.Split('/')[^1];
+            {
+                RefType refType = new(refElementValue);
+                return refType.ToCsharp();
+            }
         }
 
         var swaggerType = GetStringProperty(field, "type");
@@ -49,7 +52,10 @@ public static class FieldTypeMapper
             var refElementValue = refElement.GetString();
 
             if (refElementValue != null)
-                return refElementValue.Split('/')[^1] + "[]";
+            {
+                RefType refType = new(refElementValue);
+                return refType.ToCsharp() + "[]";
+            }
         }
 
         var itemsSwaggerType = GetStringProperty(itemsElement, "type");

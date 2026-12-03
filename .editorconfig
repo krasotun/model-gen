@@ -5,6 +5,7 @@ root = true
 dotnet_style_require_accessibility_modifiers = always:warning
 # IDE0161: namespace ModelGen; вместо блока в скобках
 csharp_style_namespace_declarations = file_scoped:warning
+insert_final_newline = true
 
 # test names use underscores: Method_condition_result
 [tests/**.cs]
