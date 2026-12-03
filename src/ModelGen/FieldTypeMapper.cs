@@ -46,7 +46,15 @@ public static class FieldTypeMapper
     private static string GetArrayType(JsonElement field)
     {
         var itemsElement = field.GetProperty("items");
+        var itemType = GetItemType(itemsElement);
 
+        ArrayType arrayType = new(itemType);
+
+        return arrayType.ToCsharp();
+    }
+
+    private static FieldType GetItemType(JsonElement itemsElement)
+    {
         if (itemsElement.TryGetProperty("$ref", out var refElement))
         {
             var refElementValue = refElement.GetString();
@@ -54,13 +62,15 @@ public static class FieldTypeMapper
             if (refElementValue != null)
             {
                 RefType refType = new(refElementValue);
-                return refType.ToCsharp() + "[]";
+                return refType;
             }
         }
 
         var itemsSwaggerType = GetStringProperty(itemsElement, "type");
         var itemsSwaggerFormat = GetStringProperty(itemsElement, "format");
 
-        return GetScalarType(itemsSwaggerType, itemsSwaggerFormat) + "[]";
+        ScalarType scalarType = new(GetScalarType(itemsSwaggerType, itemsSwaggerFormat));
+
+        return scalarType;
     }
 }
