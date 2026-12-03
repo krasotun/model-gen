@@ -116,7 +116,7 @@ public static class ModelGenerator
                 .Select(itemProperty =>
                 {
                     FieldNameMapper.TryTransform(itemProperty.Name, out var itemPropertyName);
-                    var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value);
+                    var itemPropertyType = FieldTypeMapper.Transform(itemProperty.Value).ToCsharp();
 
                     return $"{itemPropertyType}? {itemPropertyName}";
                 }),
@@ -159,7 +159,8 @@ public static class ModelGenerator
                     $"[property: System.Text.Json.Serialization.JsonPropertyName(\"{propertyName}\")] ";
             }
 
-            var csharpType = qualifiedTypeName ?? FieldTypeMapper.Transform(property.Value);
+            var csharpType = qualifiedTypeName
+                ?? FieldTypeMapper.Transform(property.Value).ToCsharp();
             var nullableSuffix = requiredNames.Contains(propertyName) ? "" : "?";
 
             parameters.Add($"{jsonNameAttribute}{csharpType}{nullableSuffix} {csharpName}");

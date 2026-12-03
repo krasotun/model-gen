@@ -4,7 +4,7 @@ namespace ModelGen;
 
 public static class FieldTypeMapper
 {
-    public static string Transform(JsonElement field)
+    public static FieldType Transform(JsonElement field)
     {
         if (field.TryGetProperty("$ref", out var refElement))
         {
@@ -12,8 +12,7 @@ public static class FieldTypeMapper
 
             if (refElementValue != null)
             {
-                RefType refType = new(refElementValue);
-                return refType.ToCsharp();
+                return new RefType(refElementValue);
             }
         }
 
@@ -30,27 +29,25 @@ public static class FieldTypeMapper
             ? propertyElement.GetString()
             : null;
 
-    private static string GetScalarType(string? swaggerType, string? swaggerFormat) =>
+    private static ScalarType GetScalarType(string? swaggerType, string? swaggerFormat) =>
         swaggerType switch
         {
-            "string" when swaggerFormat == "date-time" => "DateTimeOffset",
-            "string" => "string",
-            "number" when swaggerFormat == "integer" => "int",
-            "number" => "double",
-            "integer" => "int",
-            "object" => "object",
+            "string" when swaggerFormat == "date-time" => new ScalarType("DateTimeOffset"),
+            "string" => new ScalarType("string"),
+            "number" when swaggerFormat == "integer" => new ScalarType("int"),
+            "number" => new ScalarType("double"),
+            "integer" => new ScalarType("int"),
+            "object" => new ScalarType("object"),
 
             _ => throw new NotSupportedException($"Unsupported type '{swaggerType}'"),
         };
 
-    private static string GetArrayType(JsonElement field)
+    private static ArrayType GetArrayType(JsonElement field)
     {
         var itemsElement = field.GetProperty("items");
         var itemType = GetItemType(itemsElement);
 
-        ArrayType arrayType = new(itemType);
-
-        return arrayType.ToCsharp();
+        return new ArrayType(itemType);
     }
 
     private static FieldType GetItemType(JsonElement itemsElement)
@@ -69,8 +66,6 @@ public static class FieldTypeMapper
         var itemsSwaggerType = GetStringProperty(itemsElement, "type");
         var itemsSwaggerFormat = GetStringProperty(itemsElement, "format");
 
-        ScalarType scalarType = new(GetScalarType(itemsSwaggerType, itemsSwaggerFormat));
-
-        return scalarType;
+        return GetScalarType(itemsSwaggerType, itemsSwaggerFormat);
     }
 }

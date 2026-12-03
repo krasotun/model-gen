@@ -52,7 +52,7 @@ public class FieldTypeMapperTests
     public void Maps_swagger_type_to_csharp_type(string fieldJson, string expectedType)
     {
         using var doc = JsonDocument.Parse(fieldJson);
-        var csharpType = FieldTypeMapper.Transform(doc.RootElement);
+        var csharpType = FieldTypeMapper.Transform(doc.RootElement).ToCsharp();
 
         Assert.Equal(expectedType, csharpType);
     }
